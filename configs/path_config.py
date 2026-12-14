@@ -40,6 +40,9 @@ class PathConfig:
         raw_folder, "selected-composites-polygons.gpkg"
     )
 
+    # Boundary of the North Yuba study area
+    north_yuba_area_file: Path = Path(raw_folder, "north_yuba_area.kml")
+
     # Path to parent remote folder with all missions
     all_missions_remote_folder: str = "js2s3:ofo-public/drone/missions_01"
 
@@ -85,6 +88,10 @@ class PathConfig:
 
     ground_plot_drone_mission_matches_file: Path = Path(
         intermediate_data_folder, "ground_plot_drone_mission_matches.csv"
+    )
+    # Subset of the matches above whose plots fall in the North Yuba area
+    yuba_ground_plot_drone_mission_matches_file: Path = Path(
+        intermediate_data_folder, "yuba_ground_plot_drone_mission_matches.csv"
     )
 
     train_val_split_file = Path(intermediate_data_folder, "train_val_split_l2.csv")
