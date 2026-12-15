@@ -42,7 +42,9 @@ def subset_matches_to_area(matches_df, plots_gdf, area_gdf):
     print(f"Matched plots in the North Yuba area: {len(plot_ids_in_area)}")
     print(f"  of which only partly inside the boundary: {(intersects & ~within).sum()}")
 
-    return matches_df[matches_df["plot_id"].isin(plot_ids_in_area)].reset_index(drop=True)
+    return matches_df[matches_df["plot_id"].isin(plot_ids_in_area)].reset_index(
+        drop=True
+    )
 
 
 if __name__ == "__main__":
@@ -56,6 +58,8 @@ if __name__ == "__main__":
     area_gdf = gpd.read_file(path_config.north_yuba_area_file)
 
     yuba_matches_df = subset_matches_to_area(matches_df, plots_gdf, area_gdf)
-    print(f"Matches (plot / drone pair rows) in the North Yuba area: {len(yuba_matches_df)}")
+    print(
+        f"Matches (plot / drone pair rows) in the North Yuba area: {len(yuba_matches_df)}"
+    )
 
     yuba_matches_df.to_csv(path_config.yuba_ground_plot_drone_mission_matches_file)
