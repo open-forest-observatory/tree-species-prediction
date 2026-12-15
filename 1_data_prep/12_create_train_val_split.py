@@ -68,14 +68,16 @@ def load_and_apply_crosswalk(trees_gdf, crosswalk_path, lump_level="l2"):
     return trees_gdf, crosswalk
 
 
-def create_species_quantity_matrix(trees_gdf, plot_ids, plot_weights, use_lumped=True):
+def create_species_quantity_matrix(trees_gdf, plot_ids, use_lumped=True):
     """
-    Create a matrix of tree counts per species per plot, weighted by number of dataset pairs.
+    Create a matrix of tree counts per species per plot.
+
+    trees_gdf holds the matched trees of every dataset, so a plot with several datasets
+    contributes each dataset's own trees. This weights plots by their number of datasets.
 
     Args:
-        trees_gdf: GeoDataFrame of individual trees
+        trees_gdf: GeoDataFrame of individual trees, one row per tree per dataset
         plot_ids: List of plot IDs
-        plot_weights: Dictionary mapping plot_id to weight (number of pairs)
         use_lumped: If True, use 'lumped_species' column, else use 'species_code'
 
     Returns:
@@ -104,15 +106,10 @@ def create_species_quantity_matrix(trees_gdf, plot_ids, plot_weights, use_lumped
     # Reindex to match plot order and convert to integer
     species_matrix = species_matrix.reindex(plot_ids).fillna(0).astype(int)
 
-    # Apply weights - multiply each plot's counts by its weight
-    for plot_id in species_matrix.index:
-        weight = plot_weights.get(plot_id, 1)
-        species_matrix.loc[plot_id] = species_matrix.loc[plot_id] * weight
-
     print(
         f"Species quantity matrix: {len(species_matrix)} plots x {len(species_matrix.columns)} species"
     )
-    print(f"Matrix weighted by number of drone pairs per plot")
+    print(f"Matrix is the sum of each dataset's matched trees per plot")
 
     return species_matrix
 
@@ -387,20 +384,20 @@ def exclude_withheld_test_plots():
     Returns:
         pd.DataFrame: DataFrame of datasets belonging to train and val plots only.
     """
-    renders_dir = path_config.rendered_instance_ids
+    matched_trees_dir = path_config.matched_trees_folder
     withheld_plots_csv = path_config.withheld_plots_file
 
-    # Extract the names of all dataset folders which have renders
-    dataset_names = [
+    # Extract the names of all dataset folders which have matched trees
+    dataset_names = sorted(
         d
-        for d in os.listdir(renders_dir)
-        if os.path.isdir(os.path.join(renders_dir, d))
-    ]
+        for d in os.listdir(matched_trees_dir)
+        if os.path.isdir(os.path.join(matched_trees_dir, d))
+    )
 
     # Create a dataframe with plot and mission IDs
     records = []
     for name in dataset_names:
-        plot_id, mission_id_hn, mission_id_lo = name.split("_")
+        mission_id_hn, mission_id_lo, plot_id = name.split("_")
         records.append(
             {
                 "dataset": name,
@@ -419,6 +416,37 @@ def exclude_withheld_test_plots():
     ].reset_index(drop=True)
 
     return train_and_val_datasets
+
+
+def load_live_matched_trees(dataset_names):
+    """
+    Read the matched trees of each dataset and keep only trees predicted as live.
+
+    Trees predicted dead, and trees with no live/dead prediction, are dropped.
+
+    Args:
+        dataset_names: List of dataset names ({hn}_{lo}_{plot})
+
+    Returns:
+        GeoDataFrame of live trees from all datasets, with a 'dataset' column
+    """
+    trees_list = []
+    for name in dataset_names:
+        gpkg_path = path_config.matched_trees_folder / name / f"{name}_matched-trees.gpkg"
+        trees = gpd.read_file(gpkg_path)
+        trees["dataset"] = name
+        trees_list.append(trees)
+
+    all_trees = pd.concat(trees_list, ignore_index=True)
+    live_trees = all_trees[all_trees["live_dead_prediction"] == "Live"].copy()
+
+    print(f"Matched trees across {len(dataset_names)} datasets: {len(all_trees)}")
+    print(
+        f"Trees dropped (predicted dead or no prediction): {len(all_trees) - len(live_trees)}"
+    )
+    print(f"Live trees kept: {len(live_trees)}")
+
+    return live_trees
 
 
 if __name__ == "__main__":
@@ -445,7 +473,7 @@ if __name__ == "__main__":
     ]
     plots_gdf = plots_gdf[plots_gdf["plot_id"].isin(pairs_df["plot_id"])].copy()
 
-    trees_gdf = gpd.read_file(path_config.ground_reference_trees_file)
+    trees_gdf = load_live_matched_trees(pairs_df["dataset"].tolist())
     trees_gdf["plot_id"] = trees_gdf["plot_id"].apply(lambda x: f"{int(x):04d}")
 
     # Apply species lumping using crosswalk
@@ -469,7 +497,7 @@ if __name__ == "__main__":
 
     # Create species quantity matrix with lumped species
     species_matrix = create_species_quantity_matrix(
-        trees_gdf, plots_gdf["plot_id"].tolist(), plot_weights, use_lumped=True
+        trees_gdf, plots_gdf["plot_id"].tolist(), use_lumped=True
     )
     species_matrix.to_csv(f"species_distribution_matrix_weighted_{LUMP_LEVEL}.csv")
     total_quantity = species_matrix.sum()
