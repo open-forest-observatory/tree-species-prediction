@@ -432,7 +432,9 @@ def load_live_matched_trees(dataset_names):
     """
     trees_list = []
     for name in dataset_names:
-        gpkg_path = path_config.matched_trees_folder / name / f"{name}_matched-trees.gpkg"
+        gpkg_path = (
+            path_config.matched_trees_folder / name / f"{name}_matched-trees.gpkg"
+        )
         trees = gpd.read_file(gpkg_path)
         trees["dataset"] = name
         trees_list.append(trees)
