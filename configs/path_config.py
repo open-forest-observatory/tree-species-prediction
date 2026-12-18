@@ -46,6 +46,11 @@ class PathConfig:
     # Path to parent remote folder with all missions
     all_missions_remote_folder: str = "js2s3:ofo-public/drone/missions_01"
 
+    # Remote folder with one subfolder per {hn}_{lo}_{plot} dataset. Each has a
+    # {dataset}_matched-trees.gpkg with field trees matched to drone crowns and a
+    # live/dead prediction per tree.
+    training_data_remote_folder: str = "js2s3:ofo-public/drone/training-data_01"
+
     # Intermediate
     intermediate_data_folder: Path = Path(data_root_folder, "intermediate")
     overlapping_plots_file: Path = Path(
@@ -93,6 +98,10 @@ class PathConfig:
     yuba_ground_plot_drone_mission_matches_file: Path = Path(
         intermediate_data_folder, "yuba_ground_plot_drone_mission_matches.csv"
     )
+
+    # Local copy of the _matched-trees.gpkg files from training_data_remote_folder,
+    # downloaded by 11b_download_matched_trees.py
+    matched_trees_folder: Path = Path(intermediate_data_folder, "matched_trees")
 
     train_val_split_file = Path(intermediate_data_folder, "train_val_split_l2.csv")
     train_val_split_gpkg_file = Path(
