@@ -26,7 +26,9 @@ if __name__ == "__main__":
     plots_gdf = gpd.read_file(path_config.ground_reference_plots_file).to_crs(
         METRIC_CRS
     )
-    area = gpd.read_file(path_config.north_yuba_area_file).to_crs(METRIC_CRS).union_all()
+    area = (
+        gpd.read_file(path_config.north_yuba_area_file).to_crs(METRIC_CRS).union_all()
+    )
 
     # Only consider plots that appear in the matches
     matched_plots = plots_gdf[plots_gdf["plot_id"].isin(matches_df["plot_id"])]
@@ -39,9 +41,9 @@ if __name__ == "__main__":
     print(f"Matched plots in the North Yuba area: {len(plot_ids_in_area)}")
     print(f"  of which only partly inside the boundary: {(intersects & ~within).sum()}")
 
-    yuba_matches_df = matches_df[matches_df["plot_id"].isin(plot_ids_in_area)].reset_index(
-        drop=True
-    )
+    yuba_matches_df = matches_df[
+        matches_df["plot_id"].isin(plot_ids_in_area)
+    ].reset_index(drop=True)
     print(
         f"Matches (plot / drone pair rows) in the North Yuba area: {len(yuba_matches_df)}"
     )
